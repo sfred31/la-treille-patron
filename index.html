@@ -179,16 +179,56 @@
   .toast { position: fixed; bottom: 28px; left: 50%; transform: translateX(-50%) translateY(120px); background: var(--texte); color: #fff; padding: .9rem 1.4rem; border-radius: 14px; font-weight: 700; transition: .3s; z-index: 60; max-width: 90vw; text-align: center; }
   .toast.visible { transform: translateX(-50%) translateY(0); }
 
+  /* En direct : places restantes */
+  .direct { border-top: 6px solid var(--vigne); }
+  .direct.complet { border-top-color: var(--vin); background: #fff9f9; }
+  .direct .haut-d { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+  .direct h3 { font-size: 1.35rem; }
+  .restant { font-size: 3rem; font-weight: 900; line-height: 1; color: var(--vigne); }
+  .direct.complet .restant { color: var(--vin); }
+  .restant small { font-size: 1rem; font-weight: 700; color: var(--gris); }
+  .etat-site { font-size: .9rem; font-weight: 700; margin-top: .3rem; }
+  .etat-site.ouvert { color: var(--vigne); } .etat-site.ferme { color: var(--vin); }
+  .detail-occ { font-size: .88rem; color: var(--gris); margin-top: .5rem; }
+  .sans-resa { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin-top: .9rem; }
+  .sans-resa .lib { font-weight: 700; font-size: .92rem; margin-right: .2rem; }
+  .sans-resa button { min-width: 56px; min-height: 48px; border-radius: 12px; background: var(--vigne-clair); color: var(--vigne); font-weight: 900; font-size: 1.1rem; }
+  .sans-resa button.moins { background: var(--pierre); color: var(--texte); }
+  .btn-complet { width: 100%; margin-top: .9rem; min-height: 54px; font-size: 1.05rem; }
+  .btn-complet.on { background: var(--vin); color: #fff; border-color: var(--vin); }
+  .creneaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: .45rem; margin-top: .5rem; }
+  .creneau { border-radius: 12px; padding: .45rem .3rem; background: var(--creme); border: 2px solid var(--pierre); text-align: center; min-height: 56px; }
+  .creneau b { display: block; font-size: 1rem; }
+  .creneau span { font-size: .78rem; color: var(--gris); }
+  .creneau.plein { border-color: var(--ambre); background: var(--ambre-clair); }
+  .creneau.ferme { border-color: var(--vin); background: var(--vin); color: #fff; }
+  .creneau.ferme span { color: #f3d6da; }
+  .creneau.passe { opacity: .45; }
+  .aide { font-size: .85rem; color: var(--gris); margin-top: .6rem; }
+
+  /* Réglages */
+  .reglage { display: grid; grid-template-columns: 1fr auto; gap: 1rem 1.5rem; align-items: center; padding: 1.1rem 0; border-top: 1px solid var(--pierre); }
+  .reglage:first-of-type { border-top: none; }
+  .reglage .t { font-weight: 900; font-size: 1.1rem; }
+  .reglage .d { color: var(--gris); font-size: .92rem; }
+  .compteur { display: flex; align-items: center; gap: .5rem; }
+  .compteur button { width: 52px; height: 52px; border-radius: 14px; background: var(--pierre); font-size: 1.5rem; font-weight: 900; }
+  .compteur .v { min-width: 64px; text-align: center; font-size: 1.7rem; font-weight: 900; color: var(--vigne); }
+  .reglage.off .compteur { opacity: .35; pointer-events: none; }
+  .ligne-regl { display: flex; align-items: center; gap: 1rem; }
+
   /* Téléphone / portrait étroit */
   @media (max-width: 820px) {
     .appli { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
     nav.rail { flex-direction: row; justify-content: space-around; padding: .3rem .2rem calc(.3rem + env(safe-area-inset-bottom)); order: 2; }
-    nav.rail .logo-rond, nav.rail .bas { display: none; }
+    nav.rail .logo-rond, #btnVerrou { display: none; }
+    nav.rail .bas { margin-top: 0; }
     nav.rail button { width: auto; flex: 1; font-size: .68rem; }
     main { padding: 1rem 1rem 2rem; }
     .bandeau-demo { margin: -1rem -1rem 1rem; top: -1rem; }
     .grille-kpi { grid-template-columns: 1fr 1fr; }
     .deux-col, .ligne2 { grid-template-columns: 1fr; }
+    .reglage { grid-template-columns: 1fr; }
     .demande { grid-template-columns: minmax(0,1fr); }
     .demande .actions { flex-wrap: wrap; }
     .demande .actions .btn { flex: 1; }
@@ -222,7 +262,8 @@
     <button data-ecran="planning"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>Planning</button>
     <button data-ecran="carte"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11h18M5 11a7 7 0 0 1 14 0M12 4V2M4 15h16l-1 3H5z"/></svg>Plat & fermetures</button>
     <button data-ecran="avis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21l1.2-6.8-5-4.9 6.9-1z"/></svg>Avis<span class="pastille" id="pastilleAvis"></span></button>
-    <button class="bas" id="btnVerrou"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Verrouiller</button>
+    <button data-ecran="reglages" class="bas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/></svg>Réglages</button>
+    <button id="btnVerrou"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Verrouiller</button>
   </nav>
 
   <main id="main">
@@ -235,6 +276,8 @@
       </div>
       <div id="fermeAuj"></div>
       <div class="grille-kpi" id="kpis"></div>
+      <div class="titre-bloc">En direct – places restantes</div>
+      <div class="deux-col" id="enDirect"></div>
       <div id="blocDemandes"></div>
       <div class="titre-bloc">Les services</div>
       <div class="deux-col" id="services"></div>
@@ -308,6 +351,16 @@
       </div>
     </section>
 
+    <!-- RÉGLAGES -->
+    <section class="ecran" id="ecran-reglages">
+      <div class="entete"><div><h2>Réglages</h2><div class="sous">À régler une fois – vous pouvez les changer quand vous voulez</div></div></div>
+      <div class="carte" id="listeReglages"></div>
+      <div class="carte" style="margin-top:1rem;background:var(--vigne-clair);box-shadow:none">
+        <b>Comment ça marche ?</b>
+        <div class="aide" style="color:var(--texte)">Quand une limite est atteinte, le site répond tout de suite au client que c'est complet et lui propose une autre heure ou un autre jour. Les demandes déjà reçues restent à vous de confirmer. Pendant le service, comptez les clients sans réservation sur l'écran « Aujourd'hui » pour que les places restantes soient justes.</div>
+      </div>
+    </section>
+
     <!-- AVIS -->
     <section class="ecran" id="ecran-avis">
       <div class="entete">
@@ -349,7 +402,10 @@
 /* =====================================================================
    DONNÉES FICTIVES (seront remplacées par l'API n8n)
    ===================================================================== */
-const CAPACITE = 40;
+const reglages = { capService: 40, limiteService: true, maxCreneau: 12, limiteCreneau: true, seuilGroupe: 8 };
+// État du jour (pendant le service) : clients sans réservation et créneaux fermés à la main
+const direct = { Midi: { sansResa: 0, complet: false, heuresFermees: [] }, Soir: { sansResa: 0, complet: false, heuresFermees: [] } };
+const FIN_SERVICE = { Midi: '14h00', Soir: '21h30' };
 const JOURS_OUVERTS = [2, 3, 4, 5, 6]; // mardi à samedi
 const auj = new Date(); auj.setHours(0, 0, 0, 0);
 const ajoute = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
@@ -432,7 +488,9 @@ const BADGES = { attente: '<span class="badge b-attente">À valider</span>', ok:
 const telLien = t => 'tel:+33' + t.replace(/\D/g, '').slice(1);
 function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('visible'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('visible'), 3000); }
 function couverts(date, service) { return reservations.filter(r => r.date === date && r.service === service && r.statut === 'ok').reduce((s, r) => s + r.pers, 0); }
-function classeJauge(c) { const p = c / CAPACITE; return p >= .9 ? 'plein' : p >= .7 ? 'haut' : ''; }
+function occupe(date, service) { return couverts(date, service) + (date === cle(auj) ? direct[service].sansResa : 0); }
+function arrivees(date, service, heure) { return reservations.filter(r => r.date === date && r.service === service && r.heure === heure && r.statut === 'ok').reduce((s, r) => s + r.pers, 0); }
+function classeJauge(c) { const p = c / reglages.capService; return p >= .9 ? 'plein' : p >= .7 ? 'haut' : ''; }
 const icoTel = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.5c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2z"/></svg>';
 
 /* =====================================================================
@@ -467,7 +525,7 @@ function afficheEcran(nom) {
   document.querySelectorAll('.ecran').forEach(e => e.classList.toggle('actif', e.id === 'ecran-' + nom));
   $('#main').scrollTop = 0;
 }
-function toutRedessiner() { dessineJour(); dessineResas(); dessinePlanning(); dessineFermetures(); dessineAvis(); majPastilles(); }
+function toutRedessiner() { dessineReglages(); dessineJour(); dessineResas(); dessinePlanning(); dessineFermetures(); dessineAvis(); majPastilles(); }
 function majPastilles() {
   const n = reservations.filter(r => r.statut === 'attente').length;
   $('#pastilleJour').textContent = n; $('#pastilleJour').style.display = n ? 'flex' : 'none';
@@ -504,14 +562,16 @@ function dessineJour() {
   $('#sousJour').textContent = fmtJour(jour, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   $('#fermeAuj').innerHTML = ferme ? `<div class="ferme-jour">Le restaurant est fermé aujourd'hui (${fmtJour(auj, { weekday: 'long' })}). Voici le prochain service.</div>` : '';
 
-  const cm = couverts(k, 'Midi'), cs = couverts(k, 'Soir');
+  const cm = occupe(k, 'Midi'), cs = occupe(k, 'Soir');
   const att = reservations.filter(r => r.statut === 'attente');
   const semaine = reservations.filter(r => r.statut === 'ok' && dateDe(r) >= auj && dateDe(r) < ajoute(auj, 7)).reduce((s, r) => s + r.pers, 0);
   $('#kpis').innerHTML = `
-    <div class="carte kpi"><div class="val">${cm}<small style="font-size:1rem;color:var(--gris)"> / ${CAPACITE}</small></div><div class="lib">Couverts ce midi</div><div class="jauge"><i class="${classeJauge(cm)}" style="width:${Math.min(100, cm / CAPACITE * 100)}%"></i></div></div>
-    <div class="carte kpi"><div class="val">${cs}<small style="font-size:1rem;color:var(--gris)"> / ${CAPACITE}</small></div><div class="lib">Couverts ce soir</div><div class="jauge"><i class="${classeJauge(cs)}" style="width:${Math.min(100, cs / CAPACITE * 100)}%"></i></div></div>
+    <div class="carte kpi"><div class="val">${cm}<small style="font-size:1rem;color:var(--gris)"> / ${reglages.capService}</small></div><div class="lib">Couverts ce midi</div><div class="jauge"><i class="${classeJauge(cm)}" style="width:${Math.min(100, cm / reglages.capService * 100)}%"></i></div></div>
+    <div class="carte kpi"><div class="val">${cs}<small style="font-size:1rem;color:var(--gris)"> / ${reglages.capService}</small></div><div class="lib">Couverts ce soir</div><div class="jauge"><i class="${classeJauge(cs)}" style="width:${Math.min(100, cs / reglages.capService * 100)}%"></i></div></div>
     <div class="carte kpi ${att.length ? 'alerte' : ''}"><div class="val">${att.length}</div><div class="lib">Demande${att.length > 1 ? 's' : ''} à valider</div></div>
     <div class="carte kpi"><div class="val">${semaine}</div><div class="lib">Couverts sur 7 jours</div></div>`;
+
+  $('#enDirect').innerHTML = ['Midi', 'Soir'].map(s => carteDirect(k, s, !ferme)).join('');
 
   $('#blocDemandes').innerHTML = att.length
     ? `<div class="titre-bloc">À valider <span class="nb">${att.length}</span></div>` + att.sort((a, b) => a.date.localeCompare(b.date)).map(carteDemande).join('')
@@ -524,6 +584,73 @@ function dessineJour() {
     </div>`;
   }).join('');
 }
+
+/* =====================================================================
+   EN DIRECT : places restantes, clients sans réservation, complet
+   ===================================================================== */
+function carteDirect(k, s, estAujourdhui) {
+  const d = direct[s], resa = couverts(k, s), sr = estAujourdhui ? d.sansResa : 0;
+  const reste = Math.max(0, reglages.capService - resa - sr);
+  const pleinAuto = reglages.limiteService && reste === 0;
+  const fermeSite = d.complet || pleinAuto;
+  const heures = s === 'Midi' ? H_MIDI : H_SOIR;
+  const maintenant = new Date(), hm = maintenant.getHours() * 60 + maintenant.getMinutes();
+  const enMin = h => parseInt(h) * 60 + parseInt(h.slice(3));
+  return `<div class="carte direct ${fermeSite ? 'complet' : ''}">
+    <div class="haut-d">
+      <div><h3>${s === 'Midi' ? '☀️ Midi' : '🌙 Soir'}</h3>
+        <div class="etat-site ${fermeSite ? 'ferme' : 'ouvert'}">${fermeSite ? '🔴 Le site affiche COMPLET' : '🟢 Le site prend les réservations'}</div></div>
+      <div style="text-align:right"><div class="restant">${reglages.limiteService ? reste : '–'}</div><small style="color:var(--gris);font-weight:700">places restantes</small></div>
+    </div>
+    <div class="detail-occ">${resa} réservés${estAujourdhui ? ' + ' + sr + ' sans réservation' : ''} · capacité ${reglages.capService}${reglages.limiteService ? '' : ' (limite désactivée)'}</div>
+    ${estAujourdhui ? `<div class="sans-resa"><span class="lib">Clients sans réservation :</span>
+      <button onclick="sansResa('${s}',1)">+1</button><button onclick="sansResa('${s}',2)">+2</button><button onclick="sansResa('${s}',4)">+4</button>
+      <button class="moins" onclick="sansResa('${s}',-1)" aria-label="Corriger">−1</button></div>` : ''}
+    <button class="btn btn-rouge btn-complet ${d.complet ? 'on' : ''}" onclick="basculeComplet('${s}')">${d.complet ? '🔒 Complet – appuyer pour rouvrir' : 'Mettre tout le ' + s.toLowerCase() + ' en COMPLET'}</button>
+    <div class="aide" style="margin-top:.9rem"><b style="color:var(--texte)">Par heure d'arrivée</b> – touchez une heure pour la fermer${reglages.limiteCreneau ? ` (max ${reglages.maxCreneau} arrivées)` : ''} :</div>
+    <div class="creneaux">${heures.map(h => {
+      const a = arrivees(k, s, h), fermeH = d.heuresFermees.includes(h);
+      const plein = reglages.limiteCreneau && a >= reglages.maxCreneau;
+      const passe = estAujourdhui && enMin(h) < hm;
+      return `<button class="creneau ${fermeH ? 'ferme' : plein ? 'plein' : ''} ${passe ? 'passe' : ''}" onclick="basculeHeure('${s}','${h}')"><b>${h}</b><span>${fermeH ? 'fermé' : plein ? 'plein' : a + (reglages.limiteCreneau ? ' / ' + reglages.maxCreneau : ' pers.')}</span></button>`;
+    }).join('')}</div>
+    <div class="aide">Se rouvre automatiquement à la fin du service (${FIN_SERVICE[s]}).</div>
+  </div>`;
+}
+function sansResa(s, n) {
+  direct[s].sansResa = Math.max(0, direct[s].sansResa + n);
+  toast(n > 0 ? `+${n} client${n > 1 ? 's' : ''} sans réservation au ${s.toLowerCase()}` : 'Corrigé');
+  toutRedessiner();
+}
+function basculeComplet(s) {
+  direct[s].complet = !direct[s].complet;
+  toast(direct[s].complet ? `🔒 ${s} complet – le site refuse les nouvelles demandes` : `🟢 ${s} rouvert sur le site`);
+  toutRedessiner();
+}
+function basculeHeure(s, h) {
+  const l = direct[s].heuresFermees, i = l.indexOf(h);
+  if (i >= 0) { l.splice(i, 1); toast(`🟢 ${h} rouvert`); } else { l.push(h); toast(`🔒 ${h} fermé sur le site`); }
+  toutRedessiner();
+}
+
+/* =====================================================================
+   ÉCRAN RÉGLAGES
+   ===================================================================== */
+const DEF_REGLAGES = [
+  { cle: 'capService', act: 'limiteService', t: 'Places par service', d: 'Nombre de couverts maximum le midi et le soir. Au-delà, le site affiche « complet ».', pas: 1 },
+  { cle: 'maxCreneau', act: 'limiteCreneau', t: 'Arrivées maximum par heure', d: "Nombre de personnes qui peuvent arriver à la même heure (12h00, 12h15…). Évite le coup de feu en cuisine.", pas: 1 },
+  { cle: 'seuilGroupe', act: null, t: 'Groupe à partir de', d: 'À partir de ce nombre de personnes, la demande passe toujours par vous (rappel du client).', pas: 1 }
+];
+function dessineReglages() {
+  $('#listeReglages').innerHTML = DEF_REGLAGES.map(r => `<div class="reglage ${r.act && !reglages[r.act] ? 'off' : ''}">
+    <div><div class="t">${r.t}</div><div class="d">${r.d}</div></div>
+    <div class="ligne-regl">
+      <div class="compteur"><button onclick="changeReglage('${r.cle}',-1)" aria-label="Moins">−</button><div class="v">${reglages[r.cle]}</div><button onclick="changeReglage('${r.cle}',1)" aria-label="Plus">+</button></div>
+      ${r.act ? `<button class="interrupteur ${reglages[r.act] ? 'on' : ''}" aria-label="Activer" onclick="basculeReglage('${r.act}')"></button>` : ''}
+    </div></div>`).join('');
+}
+function changeReglage(c, n) { reglages[c] = Math.max(1, reglages[c] + n); toutRedessiner(); }
+function basculeReglage(a) { reglages[a] = !reglages[a]; toast(reglages[a] ? 'Limite activée' : 'Limite désactivée'); toutRedessiner(); }
 
 /* =====================================================================
    ÉCRAN RÉSERVATIONS
@@ -618,9 +745,9 @@ function dessinePlanning() {
       const tables = reservations.filter(r => r.date === k && r.service === s && r.statut === 'ok').length;
       const att = reservations.filter(r => r.date === k && r.service === s && r.statut === 'attente').length;
       h += `<button class="case ${caseChoisie === k + s ? 'choisie' : ''}" onclick="choisitCase('${k}','${s}')">
-        <div class="cv">${c}<small> / ${CAPACITE}</small></div>
+        <div class="cv">${c}<small> / ${reglages.capService}</small></div>
         <div class="tb">${tables} table${tables > 1 ? 's' : ''}</div>
-        <div class="jauge"><i class="${classeJauge(c)}" style="width:${Math.min(100, c / CAPACITE * 100)}%"></i></div>
+        <div class="jauge"><i class="${classeJauge(c)}" style="width:${Math.min(100, c / reglages.capService * 100)}%"></i></div>
         ${att ? `<div class="att"><span class="badge b-attente">${att} à valider</span></div>` : ''}
       </button>`;
     });
