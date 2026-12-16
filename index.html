@@ -149,6 +149,9 @@
   .apercu img { width: 100%; max-height: 260px; object-fit: cover; border-radius: 12px; margin-bottom: .8rem; display: block; }
   .apercu .etiq { font-size: .78rem; color: var(--gris); text-transform: uppercase; letter-spacing: .08em; }
   .apercu h3 { color: var(--vin); font-size: 1.5rem; margin: .4rem 0; }
+  .ligne-menu { margin: .35rem 0; color: #5d554b; }
+  .ligne-menu span { display: block; font-size: .72rem; text-transform: uppercase; letter-spacing: .08em; color: var(--gris); }
+  .ligne-menu.plat h3 { margin: .1rem 0; }
   .apercu .prix { font-weight: 900; font-size: 1.3rem; color: var(--vigne); }
   .fermeture { display: grid; grid-template-columns: 1fr auto; gap: .8rem; align-items: center; padding: .8rem 0; border-top: 1px solid var(--pierre); }
   .fermeture:first-child { border-top: none; }
@@ -333,14 +336,20 @@
       <div class="entete"><div><h2>Plat du jour & fermetures</h2><div class="sous">Ce que vous changez ici s'affiche sur le site</div></div></div>
       <div class="deux-col">
         <div class="carte">
-          <h3>Plat du jour</h3>
-          <label class="champ" for="pdjNom">Le plat</label>
-          <input class="saisie" id="pdjNom" value="Magret de canard, pommes sarladaises">
-          <label class="champ" for="pdjDesc">Petite description (facultatif)</label>
-          <input class="saisie" id="pdjDesc" value="Canard du Périgord, sauce aux cèpes">
+          <h3>Menu du jour</h3>
+          <label class="champ" for="pdjEntree">Entrée</label>
+          <input class="saisie" id="pdjEntree" value="Velouté de potimarron" placeholder="Ex : Velouté de potimarron">
+          <label class="champ" for="pdjNom">Plat</label>
+          <input class="saisie" id="pdjNom" value="Magret de canard, pommes sarladaises" placeholder="Ex : Confit de canard, pommes sarladaises">
+          <label class="champ" for="pdjDessert">Dessert</label>
+          <input class="saisie" id="pdjDessert" value="Gâteau aux noix" placeholder="Ex : Gâteau aux noix">
           <div class="ligne2">
-            <div><label class="champ" for="pdjPrix">Prix</label><input class="saisie" id="pdjPrix" value="16,50 €"></div>
-            <div><label class="champ" for="pdjFin">Jusqu'au</label><input class="saisie" id="pdjFin" type="date"></div>
+            <div><label class="champ" for="pdjPrix">Prix du menu (€)</label><input class="saisie" id="pdjPrix" type="number" inputmode="decimal" min="5" max="100" step="0.5" value="16.5"></div>
+            <div><label class="champ" for="pdjFin">Afficher jusqu'au</label><input class="saisie" id="pdjFin" type="date"></div>
+          </div>
+          <div class="ligne-regl" style="justify-content:space-between;margin-top:.9rem">
+            <div><b>Disponible à emporter</b><div class="aide" style="margin:0">Affiche « aussi à emporter » sur le site</div></div>
+            <button class="interrupteur on" id="pdjEmporter" aria-label="Disponible à emporter"></button>
           </div>
           <label class="champ">Photo du plat (facultatif)</label>
           <div class="zone-photo" id="zonePhoto">
@@ -817,8 +826,13 @@ let pdjEnLigne = true;
 function dessinePdj() {
   const fin = $('#pdjFin').value ? fmtJour(new Date($('#pdjFin').value + 'T00:00'), { weekday: 'long', day: 'numeric', month: 'long' }) : '';
   $('#pdjApercu').innerHTML = pdjEnLigne
-    ? `${photoPdj ? `<img src="${photoPdj}" alt="Photo du plat du jour">` : ''}<div class="etiq">Plat du jour${fin ? ' · jusqu\'au ' + fin : ''}</div><h3>${esc($('#pdjNom').value)}</h3><div style="color:var(--gris)">${esc($('#pdjDesc').value)}</div><div class="prix">${esc($('#pdjPrix').value)}</div>`
-    : `<div class="etiq">Aucun plat du jour affiché</div><div style="color:var(--gris);margin-top:.4rem">Le site affiche seulement la carte.</div>`;
+    ? `${photoPdj ? `<img src="${photoPdj}" alt="Photo du plat du jour">` : ''}<div class="etiq">Menu du jour${fin ? ' · jusqu\'au ' + fin : ''}</div>
+       <div class="ligne-menu"><span>Entrée</span>${esc($('#pdjEntree').value)}</div>
+       <div class="ligne-menu plat"><span>Plat</span><h3>${esc($('#pdjNom').value)}</h3></div>
+       <div class="ligne-menu"><span>Dessert</span>${esc($('#pdjDessert').value)}</div>
+       <div class="prix">${prixTxt()}</div>
+       ${emporter ? '<div style="margin-top:.4rem"><span class="badge b-ok">🥡 Aussi à emporter</span></div>' : ''}`
+    : `<div class="etiq">Aucun menu du jour affiché</div><div style="color:var(--gris);margin-top:.4rem">Le site affiche seulement la carte.</div>`;
 }
 // Photo : réduite sur la tablette avant l'envoi (plus léger, plus rapide)
 let photoPdj = '';
@@ -837,9 +851,18 @@ $('#pdjPhoto').onchange = e => {
   img.src = URL.createObjectURL(f); e.target.value = '';
 };
 $('#pdjSansPhoto').onclick = () => { photoPdj = ''; $('#txtPhoto').textContent = 'Prendre ou choisir une photo'; $('#pdjSansPhoto').style.display = 'none'; dessinePdj(); };
-['#pdjNom', '#pdjDesc', '#pdjPrix', '#pdjFin'].forEach(s => $(s).oninput = dessinePdj);
-$('#pdjPublier').onclick = () => { pdjEnLigne = true; dessinePdj(); toast('🍽️ Plat du jour mis en ligne sur le site (démo)'); };
-$('#pdjRetirer').onclick = () => { pdjEnLigne = false; dessinePdj(); toast('Plat du jour retiré du site (démo)'); };
+let emporter = true;
+const prixTxt = () => { const n = parseFloat(String($('#pdjPrix').value).replace(',', '.')); return isNaN(n) ? '' : n.toFixed(2).replace('.', ',').replace(',00', '') + ' €'; };
+$('#pdjEmporter').onclick = () => { emporter = !emporter; $('#pdjEmporter').classList.toggle('on', emporter); dessinePdj(); };
+['#pdjEntree', '#pdjNom', '#pdjDessert', '#pdjPrix', '#pdjFin'].forEach(s => $(s).oninput = dessinePdj);
+$('#pdjPublier').onclick = () => {
+  const vide = [['#pdjEntree', "l'entrée"], ['#pdjNom', 'le plat'], ['#pdjDessert', 'le dessert']].find(([id]) => !$(id).value.trim());
+  if (vide) { toast('Remplissez ' + vide[1]); $(vide[0]).focus(); return; }
+  const n = parseFloat(String($('#pdjPrix').value).replace(',', '.'));
+  if (isNaN(n) || n < 5 || n > 100) { toast('Le prix doit être entre 5 et 100 €'); return; }
+  if ($('#pdjFin').value && $('#pdjFin').value < cle(auj)) { toast("La date « jusqu'au » est déjà passée"); return; }
+  pdjEnLigne = true; dessinePdj(); toast('🍽️ Menu du jour en ligne sur le site (démo)'); };
+$('#pdjRetirer').onclick = () => { pdjEnLigne = false; dessinePdj(); toast('Menu du jour retiré du site (démo)'); };
 
 function dessineFermetures() {
   const l = [...fermetures].sort((a, b) => a.debut.localeCompare(b.debut));
