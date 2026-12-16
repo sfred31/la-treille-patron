@@ -194,6 +194,10 @@
   .sans-resa .lib { font-weight: 700; font-size: .92rem; margin-right: .2rem; }
   .sans-resa button { min-width: 56px; min-height: 48px; border-radius: 12px; background: var(--vigne-clair); color: var(--vigne); font-weight: 900; font-size: 1.1rem; }
   .sans-resa button.moins { background: var(--pierre); color: var(--texte); }
+  .saisie-nb { margin-top: .5rem; }
+  .saisie-nb .nb { width: 90px; min-height: 48px; text-align: center; font-weight: 900; font-size: 1.1rem; padding: .4rem; }
+  .sans-resa button.ajout { background: var(--vigne); color: #fff; font-size: 1rem; padding: 0 1rem; }
+  .sans-resa button.moins { font-size: 1rem; padding: 0 1rem; }
   .btn-complet { width: 100%; margin-top: .9rem; min-height: 54px; font-size: 1.05rem; }
   .btn-complet.on { background: var(--vin); color: #fff; border-color: var(--vin); }
   .creneaux { display: grid; grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: .45rem; margin-top: .5rem; }
@@ -604,8 +608,12 @@ function carteDirect(k, s, estAujourdhui) {
     </div>
     <div class="detail-occ">${resa} réservés${estAujourdhui ? ' + ' + sr + ' sans réservation' : ''} · capacité ${reglages.capService}${reglages.limiteService ? '' : ' (limite désactivée)'}</div>
     ${estAujourdhui ? `<div class="sans-resa"><span class="lib">Clients sans réservation :</span>
-      <button onclick="sansResa('${s}',1)">+1</button><button onclick="sansResa('${s}',2)">+2</button><button onclick="sansResa('${s}',4)">+4</button>
-      <button class="moins" onclick="sansResa('${s}',-1)" aria-label="Corriger">−1</button></div>` : ''}
+      <button onclick="sansResa('${s}',1)">+1</button><button onclick="sansResa('${s}',2)">+2</button><button onclick="sansResa('${s}',3)">+3</button><button onclick="sansResa('${s}',4)">+4</button></div>
+      <div class="sans-resa saisie-nb">
+        <input type="number" inputmode="numeric" min="1" max="99" class="saisie nb" id="nb${s}" placeholder="Nb" aria-label="Nombre de personnes">
+        <button class="ajout" onclick="sansResaSaisie('${s}',1)">Ajouter</button>
+        <button class="moins" onclick="sansResaSaisie('${s}',-1)">Départ</button>
+        <span class="aide" style="margin:0">Groupe arrivé ou clients partis</span></div>` : ''}
     <button class="btn btn-rouge btn-complet ${d.complet ? 'on' : ''}" onclick="basculeComplet('${s}')">${d.complet ? '🔒 Complet – appuyer pour rouvrir' : 'Mettre tout le ' + s.toLowerCase() + ' en COMPLET'}</button>
     <div class="aide" style="margin-top:.9rem"><b style="color:var(--texte)">Par heure d'arrivée</b> – touchez une heure pour la fermer${reglages.limiteCreneau ? ` (max ${reglages.maxCreneau} arrivées)` : ''} :</div>
     <div class="creneaux">${heures.map(h => {
@@ -617,9 +625,17 @@ function carteDirect(k, s, estAujourdhui) {
     <div class="aide">Se rouvre automatiquement à la fin du service (${FIN_SERVICE[s]}).</div>
   </div>`;
 }
+function sansResaSaisie(s, signe) {
+  const v = parseInt($('#nb' + s).value, 10);
+  if (!v) { toast('Tapez d\'abord un nombre de personnes'); return; }
+  sansResa(s, signe * Math.abs(v));
+}
 function sansResa(s, n) {
-  direct[s].sansResa = Math.max(0, direct[s].sansResa + n);
-  toast(n > 0 ? `+${n} client${n > 1 ? 's' : ''} sans réservation au ${s.toLowerCase()}` : 'Corrigé');
+  const avant = direct[s].sansResa;
+  direct[s].sansResa = Math.max(0, avant + n);
+  const p = Math.abs(n) > 1 ? 's' : '';
+  if (n < 0 && avant === 0) toast('Aucun client sans réservation à retirer');
+  else toast(n > 0 ? `+${n} client${p} sans réservation au ${s.toLowerCase()}` : `${Math.min(-n, avant)} départ${p} – places libérées`);
   toutRedessiner();
 }
 function basculeComplet(s) {
