@@ -484,18 +484,6 @@
       <div class="outils">
         <button class="puce actif" data-favis="attente">À répondre</button>
         <button class="puce" data-favis="fait">Déjà répondu</button>
-        <button class="puce" id="avPlus">+ Ajouter un avis</button>
-      </div>
-      <div class="carte" id="avForm" style="display:none;margin-bottom:1rem">
-        <label class="champ" for="avSite">D'où vient l'avis ?</label>
-        <select class="saisie" id="avSite"><option value="tripadvisor">Tripadvisor</option><option value="google">Google</option></select>
-        <label class="champ" for="avNom">Nom du client</label>
-        <input class="saisie" id="avNom" maxlength="40">
-        <label class="champ" for="avNote">Note</label>
-        <select class="saisie" id="avNote"><option value="5">5 sur 5</option><option value="4">4 sur 5</option><option value="3">3 sur 5</option><option value="2">2 sur 5</option><option value="1">1 sur 5</option></select>
-        <label class="champ" for="avTexte">Collez l'avis ici</label>
-        <textarea class="saisie" id="avTexte" rows="4"></textarea>
-        <div class="ligne-btn"><button class="btn btn-vert" id="avOk">Préparer les réponses</button><button class="btn btn-gris" id="avNon">Annuler</button></div>
       </div>
       <div id="listeAvis"></div>
     </section>
@@ -614,7 +602,7 @@ let avis = [
         "Sandrine, une table de 12 avec des enfants qui repartent contents, c'est exactement ce que nous aimons à La Treille. Le chef sera ravi de savoir que son menu enfants a plu. Pour votre prochain repas de famille, il suffit de nous appeler.\n\nL'équipe de La Treille"] },
   { id: 4, nom: 'Thierry', note: 4, quand: 'il y a 2 semaines', texte: 'Très bon rapport qualité-prix, terrasse agréable.', etat: 'fait',
     reponse: "Thierry, merci ! La terrasse sous la treille est notre petit coin préféré aussi.\n\nL'équipe de La Treille" },
-  { id: 5, nom: 'Nadia', note: 5, quand: 'il y a 3 semaines', texte: 'Les desserts maison sont à tomber 😍', etat: 'fait',
+  { id: 5, site: 'tripadvisor', nom: 'Nadia', note: 5, quand: 'il y a 3 semaines', texte: 'Les desserts maison sont à tomber 😍', etat: 'fait',
     reponse: "Nadia, le pâtissier a lu votre message deux fois. Merci pour lui !\n\nL'équipe de La Treille" }
 ];
 
@@ -1179,29 +1167,6 @@ function diffHtml(avant, apres) {
   while (i < a.length && j < mots.length) { if (a[i] === mots[j]) { garde.add(j); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
   return b.map((m, k) => k % 2 || !m || garde.has(k / 2) ? esc(m) : `<mark>${esc(m)}</mark>`).join('').replace(/\n/g, '<br>');
 }
-// Démo : réponses toutes faites selon la note. En vrai, c'est Claude (dans n8n) qui les écrit d'après l'avis.
-function reponsesDemo(nom, note) {
-  const fin = "\n\nL'équipe de La Treille";
-  return (note >= 4 ? [
-    `${nom}, merci pour votre avis. Toute l'équipe sera contente de vous revoir.`,
-    `Bonjour ${nom}, merci d'avoir pris le temps de nous écrire. Votre message a été lu à toute l'équipe, en cuisine comme en salle. À bientôt à notre table.`,
-    `${nom}, un message comme le vôtre nous fait vraiment plaisir. Pour votre prochaine visite, un simple appel suffit et nous vous gardons une table.`
-  ] : [
-    `${nom}, merci pour votre retour. Nous sommes désolés que votre repas n'ait pas été à la hauteur.`,
-    `Bonjour ${nom}, nous regrettons que votre visite vous ait déçu. Nous allons en parler avec l'équipe. Merci de nous l'avoir dit franchement.`,
-    `${nom}, votre remarque compte pour nous. Si vous le voulez bien, appelez-nous au restaurant : le patron sera content d'en parler avec vous.`
-  ]).map(t => t + fin);
-}
-const ouvreFormAvis = o => { $('#avForm').style.display = o ? 'block' : 'none'; };
-$('#avPlus').onclick = () => ouvreFormAvis($('#avForm').style.display === 'none');
-$('#avNon').onclick = () => ouvreFormAvis(false);
-$('#avOk').onclick = () => {
-  const nom = $('#avNom').value.trim(), texte = $('#avTexte').value.trim(), note = +$('#avNote').value;
-  if (!nom || !texte) return toast("Indiquez le nom du client et collez l'avis");
-  avis.unshift({ id: Math.max(0, ...avis.map(a => a.id)) + 1, site: $('#avSite').value, nom, note, quand: 'ajouté à l\'instant', texte, etat: 'attente', v: reponsesDemo(nom, note) });
-  $('#avNom').value = $('#avTexte').value = ''; $('#avNote').value = '5'; ouvreFormAvis(false);
-  document.querySelector('[data-favis=attente]').click(); dessineAvis(); majPastilles(); toast('Démo : 3 réponses d\'exemple préparées');
-};
 function valideAvis(id) {
   const a = avis.find(x => x.id === id), c = choixAvis[id];
   c.texte = $('#rep' + id).value.trim();
