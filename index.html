@@ -251,6 +251,8 @@
   .equipe .cr { min-height: 44px; border-radius: 10px; background: var(--pierre); font-size: .78rem; font-weight: 900; padding: 0; display: flex; align-items: center; justify-content: center; }
   .equipe .cr.t { background: var(--vigne-clair); color: var(--vigne); }
   .equipe .cr.d { background: var(--vigne); color: #fff; }
+  .equipe .cr span { line-height: 1.15; font-size: .68rem; }
+  .equipe .cr hr { border: 0; border-top: 1px solid currentColor; margin: 2px 4px; opacity: .5; }
   .equipe .cr.f { background: none; color: var(--gris); font-weight: 400; font-size: .65rem; }
 
   /* Téléphone / portrait étroit */
@@ -361,8 +363,13 @@
       <div id="detailCase"></div>
       </div>
       <div id="plEquipe" style="display:none">
-        <div class="sous" style="margin-bottom:.6rem">Touchez une case : repos, M (midi), S (soir), M+S (les deux).</div>
+        <div class="outils" id="eqMode">
+          <button class="puce actif" data-m="simple">Midi / soir</button>
+          <button class="puce" data-m="heures">Horaires précis</button>
+        </div>
+        <div class="sous" id="eqAide" style="margin-bottom:.6rem"></div>
         <div class="equipe" id="grilleEquipe"></div>
+        <div class="carte" id="eqSaisie" style="display:none;margin-top:1rem"></div>
         <div class="outils" style="margin-top:1rem">
           <input class="saisie" id="eqNom" placeholder="Prénom" aria-label="Prénom du nouvel employé">
           <button class="puce" id="eqAjouter">Ajouter un employé</button>
@@ -900,9 +907,18 @@ const equipe = [
   { nom: 'Hugo', type: [2,2,3,1,0,2,0] }
 ];
 const modifs = new Map(); // changements d'un jour précis, sans toucher aux autres semaines
-const creneau = (e, d) => modifs.get(e.nom + cle(d)) ?? e.type[(d.getDay() + 6) % 7];
+// horaires proposés par défaut pour midi et soir ; chaque journée est une liste de [début, fin]
+const MIDI = ['10:00', '15:00'], SOIR = ['18:00', '23:00'];
+const PLAGES = [[], [MIDI], [SOIR], [MIDI, SOIR]];
+const plages = (e, d) => modifs.get(e.nom + cle(d)) ?? PLAGES[e.type[(d.getDay() + 6) % 7]];
+// une plage qui commence avant 16 h compte pour le midi, une qui finit après 18 h pour le soir
+const creneau = (e, d) => { const p = plages(e, d); return (p.some(x => x[0] < '16:00') ? 1 : 0) + (p.some(x => x[1] > '18:00' || x[1] < x[0]) ? 2 : 0); };
+const court = h => h.replace(':00', 'h').replace(':', 'h');
+let modeEquipe = 'simple';
 const joursAffiches = () => { const l = ajoute(lundiDe(auj), decalSemaine * 7); return [...Array(7)].map((_, i) => ajoute(l, i)); };
 function dessineEquipe() {
+  $('#eqSaisie').style.display = 'none';
+  $('#eqAide').textContent = modeEquipe === 'simple' ? 'Touchez une case : repos, M (midi), S (soir), M+S (les deux).' : 'Touchez une case pour choisir les heures.';
   const jours = joursAffiches();
   let h = '<div></div>' + jours.map(d => `<div class="tete">${fmtJour(d, { weekday: 'short' })}<br>${d.getDate()}</div>`).join('');
   h += '<div class="res">Couverts réservés</div>' + jours.map(d => `<div class="res">${estFerme(d) ? '–' : couverts(cle(d), 'Midi') + couverts(cle(d), 'Soir')}</div>`).join('');
@@ -911,12 +927,41 @@ function dessineEquipe() {
     jours.forEach((d, j) => {
       if (estFerme(d)) { h += '<div class="cr f">Fermé</div>'; return; }
       const v = creneau(e, d);
-      h += `<button class="cr ${v === 3 ? 'd' : v ? 't' : ''}" onclick="changeCreneau(${i},${j})">${CRENEAUX[v]}</button>`;
+      const texte = modeEquipe === 'simple' || !v ? CRENEAUX[v] : plages(e, d).map(x => court(x[0]) + '<br>' + court(x[1])).join('<hr>');
+      h += `<button class="cr ${v === 3 ? 'd' : v ? 't' : ''}" onclick="changeCreneau(${i},${j})">${modeEquipe === 'simple' ? texte : '<span>' + texte + '</span>'}</button>`;
     });
   });
   $('#grilleEquipe').innerHTML = h;
 }
-function changeCreneau(i, j) { const e = equipe[i], d = joursAffiches()[j]; modifs.set(e.nom + cle(d), (creneau(e, d) + 1) % 4); dessineEquipe(); }
+function changeCreneau(i, j) {
+  const e = equipe[i], d = joursAffiches()[j];
+  if (modeEquipe === 'heures') return saisitHeures(e, d);
+  modifs.set(e.nom + cle(d), PLAGES[(creneau(e, d) + 1) % 4]); dessineEquipe();
+}
+function saisitHeures(e, d) {
+  const p = plages(e, d), boite = $('#eqSaisie');
+  const champ = (id, v, lib) => `<input type="time" class="saisie" id="${id}" value="${v || ''}" aria-label="${lib}" style="min-width:0;flex:1">`;
+  const ligne = (n, titre) => `<div style="margin-top:.6rem">${titre}<div style="display:flex;gap:.5rem">${champ('hd' + n, p[n]?.[0], titre + ', début')}${champ('hf' + n, p[n]?.[1], titre + ', fin')}</div></div>`;
+  boite.innerHTML = `<b>${esc(e.nom)} – ${fmtJour(d)}</b>${ligne(0, 'De … à …')}${ligne(1, 'Après la coupure (facultatif)')}
+    <div class="outils" style="margin-top:.8rem"><button class="puce actif" id="hOk">Enregistrer</button><button class="puce" id="hRepos">Repos</button></div>`;
+  boite.style.display = 'block';
+  $('#hOk').onclick = () => {
+    const nouv = [];
+    for (const n of [0, 1]) {
+      const a = $('#hd' + n).value, b = $('#hf' + n).value;
+      if (!a && !b) continue;
+      if (!a || !b || a === b) return toast('Indiquez une heure de début et une heure de fin');
+      nouv.push([a, b]);
+    }
+    modifs.set(e.nom + cle(d), nouv.sort()); dessineEquipe();
+  };
+  $('#hRepos').onclick = () => { modifs.set(e.nom + cle(d), []); dessineEquipe(); };
+  boite.scrollIntoView({ block: 'nearest' });
+}
+document.querySelectorAll('#eqMode button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#eqMode button').forEach(x => x.classList.toggle('actif', x === b));
+  modeEquipe = b.dataset.m; dessineEquipe();
+});
 function enleveEmploye(i) { const e = equipe[i]; if (!confirm('Enlever ' + e.nom + ' du planning ?')) return; equipe.splice(i, 1); dessineEquipe(); }
 $('#eqAjouter').onclick = () => {
   const nom = $('#eqNom').value.trim();
