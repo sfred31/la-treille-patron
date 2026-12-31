@@ -478,12 +478,24 @@
     <!-- AVIS -->
     <section class="ecran" id="ecran-avis">
       <div class="entete">
-        <div><h2>Avis clients</h2><div class="sous">Avis Google – Claude prépare 3 réponses, vous choisissez</div></div>
+        <div><h2>Avis clients</h2><div class="sous">Google et Tripadvisor – Claude prépare 3 réponses, vous choisissez</div></div>
         <div class="resume-avis carte"><div class="note">4,6</div><div><div class="etoiles">★★★★★</div><div class="sous" style="color:var(--gris)">sur 128 avis</div></div></div>
       </div>
       <div class="outils">
         <button class="puce actif" data-favis="attente">À répondre</button>
         <button class="puce" data-favis="fait">Déjà répondu</button>
+        <button class="puce" id="avPlus">+ Ajouter un avis</button>
+      </div>
+      <div class="carte" id="avForm" style="display:none;margin-bottom:1rem">
+        <label class="champ" for="avSite">D'où vient l'avis ?</label>
+        <select class="saisie" id="avSite"><option value="tripadvisor">Tripadvisor</option><option value="google">Google</option></select>
+        <label class="champ" for="avNom">Nom du client</label>
+        <input class="saisie" id="avNom" maxlength="40">
+        <label class="champ" for="avNote">Note</label>
+        <select class="saisie" id="avNote"><option value="5">5 sur 5</option><option value="4">4 sur 5</option><option value="3">3 sur 5</option><option value="2">2 sur 5</option><option value="1">1 sur 5</option></select>
+        <label class="champ" for="avTexte">Collez l'avis ici</label>
+        <textarea class="saisie" id="avTexte" rows="4"></textarea>
+        <div class="ligne-btn"><button class="btn btn-vert" id="avOk">Préparer les réponses</button><button class="btn btn-gris" id="avNon">Annuler</button></div>
       </div>
       <div id="listeAvis"></div>
     </section>
@@ -592,7 +604,7 @@ let avis = [
     v: ["Jocelyne, merci pour ces mots sur le magret et sur l'accueil. Toute l'équipe vous attend pour la prochaine fois.\n\nL'équipe de La Treille",
         "Quel plaisir de lire votre message, Jocelyne ! Le magret est l'un des plats dont le chef est le plus fier, et savoir qu'il vous a régalée fait vraiment chaud au cœur. Merci aussi pour vos mots sur l'accueil : la salle y met tout son cœur. Votre table vous attend quand vous voulez.\n\nL'équipe de La Treille",
         "Jocelyne, un magret « parfait », c'est le plus beau compliment pour notre chef, qui le prépare avec du canard élevé à quelques kilomètres du restaurant. Nous avons transmis votre message à toute l'équipe de salle. À très vite à La Treille.\n\nL'équipe de La Treille"] },
-  { id: 2, nom: 'Marc', note: 3, quand: 'il y a 4 jours', texte: "Bonne cuisine mais un peu d'attente entre l'entrée et le plat un samedi soir.", etat: 'attente',
+  { id: 2, site: 'tripadvisor', nom: 'Marc', note: 3, quand: 'il y a 4 jours', texte: "Bonne cuisine mais un peu d'attente entre l'entrée et le plat un samedi soir.", etat: 'attente',
     v: ["Marc, merci d'avoir pris le temps de nous écrire. Vous avez raison, l'attente entre l'entrée et le plat était trop longue ce samedi soir.\n\nL'équipe de La Treille",
         "Bonjour Marc, contents que la cuisine vous ait plu. Nous comprenons tout à fait que l'attente entre l'entrée et le plat ait gâché une partie de votre soirée : un samedi soir, cela ne devrait pas se sentir autant. Merci pour ce retour honnête.\n\nL'équipe de La Treille",
         "Marc, votre remarque sur l'attente entre l'entrée et le plat ce samedi soir est juste, et nous la prenons au sérieux. Si vous le souhaitez, appelez-nous directement au restaurant : le patron sera content d'en parler avec vous.\n\nL'équipe de La Treille"] },
@@ -1097,23 +1109,29 @@ document.querySelectorAll('[data-favis]').forEach(b => b.onclick = () => {
   dessineAvis();
 });
 const html = t => esc(t).replace(/\n/g, '<br>');
+// Où publier chaque réponse (Tripadvisor n'accepte les réponses que dans son espace propriétaire)
+const SITES = {
+  google: { nom: 'Google', lien: 'https://business.google.com/reviews', etape: n => `Sous l'avis de ${n}, touchez « Répondre », collez et envoyez.` },
+  tripadvisor: { nom: 'Tripadvisor', lien: 'https://www.tripadvisor.fr/Owners', etape: n => `Connectez-vous, ouvrez les avis, choisissez celui de ${n}, collez et envoyez.` }
+};
+const siteDe = a => SITES[a.site] || SITES.google;
 function dessineAvis() {
   const l = avis.filter(a => filtreAvis === 'attente' ? a.etat !== 'fait' && a.etat !== 'ignore' : a.etat === 'fait' || a.etat === 'ignore');
   $('#listeAvis').innerHTML = l.length ? l.map(carteAvis).join('') : `<div class="carte vide">${filtreAvis === 'attente' ? '✅ Tous les avis sont traités' : 'Aucune réponse pour l\'instant'}</div>`;
 }
 function carteAvis(a) {
   const c = choixAvis[a.id] || (choixAvis[a.id] = { v: 0, texte: a.v ? a.v[0] : '', etape: 'choix' });
-  const tete = `<div class="haut"><div><b>${esc(a.nom)}</b> <span style="color:var(--gris);font-size:.9rem">· ${a.quand}</span> ${a.note <= 3 ? '<span class="badge b-attente">Avis mitigé – à soigner</span>' : ''}</div><div class="etoiles">${'★'.repeat(a.note)}<span style="color:var(--pierre)">${'★'.repeat(5 - a.note)}</span></div></div>
+  const tete = `<div class="haut"><div><b>${esc(a.nom)}</b> <span style="color:var(--gris);font-size:.9rem">· ${a.quand}</span> <span class="badge" style="background:var(--pierre)">${siteDe(a).nom}</span> ${a.note <= 3 ? '<span class="badge b-attente">Avis mitigé – à soigner</span>' : ''}</div><div class="etoiles">${'★'.repeat(a.note)}<span style="color:var(--pierre)">${'★'.repeat(5 - a.note)}</span></div></div>
     <div class="texte">« ${esc(a.texte)} »</div>`;
   if (a.etat === 'fait') return `<div class="carte avis">${tete}<div class="reponse"><div class="etiq">Votre réponse publiée</div>${html(a.reponse)}</div></div>`;
   if (a.etat === 'ignore') return `<div class="carte avis">${tete}<div class="aide">Vous avez choisi de ne pas répondre à cet avis.</div></div>`;
 
   if (c.etape === 'prete') return `<div class="carte avis">${tete}
-    <div class="reponse"><div class="etiq">✅ Réponse prête à publier sur Google</div>${html(c.texte)}</div>
-    <ol class="etapes-pub"><li>Touchez <b>Copier la réponse</b>.</li><li>Touchez <b>Ouvrir mes avis Google</b>.</li><li>Sous l'avis de ${esc(a.nom)}, touchez « Répondre », collez et envoyez.</li></ol>
+    <div class="reponse"><div class="etiq">✅ Réponse prête à publier sur ${siteDe(a).nom}</div>${html(c.texte)}</div>
+    <ol class="etapes-pub"><li>Touchez <b>Copier la réponse</b>.</li><li>Touchez <b>Ouvrir ${siteDe(a).nom}</b>.</li><li>${siteDe(a).etape(esc(a.nom))}</li></ol>
     <div class="ligne-btn">
       <button class="btn btn-vert" onclick="copieAvis(${a.id})">📋 Copier la réponse</button>
-      <a class="btn btn-tel" href="https://business.google.com/reviews" target="_blank" rel="noopener">Ouvrir mes avis Google</a>
+      <a class="btn btn-tel" href="${siteDe(a).lien}" target="_blank" rel="noopener">Ouvrir ${siteDe(a).nom}</a>
       <button class="btn btn-gris" onclick="marquePubliee(${a.id})">C'est publié ✓</button>
       <button class="btn btn-gris" onclick="retourChoix(${a.id})">Modifier</button>
     </div></div>`;
@@ -1161,6 +1179,29 @@ function diffHtml(avant, apres) {
   while (i < a.length && j < mots.length) { if (a[i] === mots[j]) { garde.add(j); i++; j++; } else if (L[i + 1][j] >= L[i][j + 1]) i++; else j++; }
   return b.map((m, k) => k % 2 || !m || garde.has(k / 2) ? esc(m) : `<mark>${esc(m)}</mark>`).join('').replace(/\n/g, '<br>');
 }
+// Démo : réponses toutes faites selon la note. En vrai, c'est Claude (dans n8n) qui les écrit d'après l'avis.
+function reponsesDemo(nom, note) {
+  const fin = "\n\nL'équipe de La Treille";
+  return (note >= 4 ? [
+    `${nom}, merci pour votre avis. Toute l'équipe sera contente de vous revoir.`,
+    `Bonjour ${nom}, merci d'avoir pris le temps de nous écrire. Votre message a été lu à toute l'équipe, en cuisine comme en salle. À bientôt à notre table.`,
+    `${nom}, un message comme le vôtre nous fait vraiment plaisir. Pour votre prochaine visite, un simple appel suffit et nous vous gardons une table.`
+  ] : [
+    `${nom}, merci pour votre retour. Nous sommes désolés que votre repas n'ait pas été à la hauteur.`,
+    `Bonjour ${nom}, nous regrettons que votre visite vous ait déçu. Nous allons en parler avec l'équipe. Merci de nous l'avoir dit franchement.`,
+    `${nom}, votre remarque compte pour nous. Si vous le voulez bien, appelez-nous au restaurant : le patron sera content d'en parler avec vous.`
+  ]).map(t => t + fin);
+}
+const ouvreFormAvis = o => { $('#avForm').style.display = o ? 'block' : 'none'; };
+$('#avPlus').onclick = () => ouvreFormAvis($('#avForm').style.display === 'none');
+$('#avNon').onclick = () => ouvreFormAvis(false);
+$('#avOk').onclick = () => {
+  const nom = $('#avNom').value.trim(), texte = $('#avTexte').value.trim(), note = +$('#avNote').value;
+  if (!nom || !texte) return toast("Indiquez le nom du client et collez l'avis");
+  avis.unshift({ id: Math.max(0, ...avis.map(a => a.id)) + 1, site: $('#avSite').value, nom, note, quand: 'ajouté à l\'instant', texte, etat: 'attente', v: reponsesDemo(nom, note) });
+  $('#avNom').value = $('#avTexte').value = ''; $('#avNote').value = '5'; ouvreFormAvis(false);
+  document.querySelector('[data-favis=attente]').click(); dessineAvis(); majPastilles(); toast('Démo : 3 réponses d\'exemple préparées');
+};
 function valideAvis(id) {
   const a = avis.find(x => x.id === id), c = choixAvis[id];
   c.texte = $('#rep' + id).value.trim();
@@ -1176,7 +1217,7 @@ function garde(id, quoi) { const c = choixAvis[id]; if (quoi === 'corrige') c.te
 function retourChoix(id) { choixAvis[id].etape = 'choix'; dessineAvis(); }
 function copieAvis(id) {
   const t = choixAvis[id].texte;
-  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Réponse copiée – collez-la sur Google'), () => toast('Copie impossible ici – sélectionnez le texte à la main'));
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('📋 Réponse copiée – collez-la sur ' + siteDe(avis.find(x => x.id === id)).nom), () => toast('Copie impossible ici – sélectionnez le texte à la main'));
 }
 function marquePubliee(id) { const a = avis.find(x => x.id === id); a.etat = 'fait'; a.reponse = choixAvis[id].texte; toast('✅ Avis marqué comme répondu'); dessineAvis(); majPastilles(); }
 function ignoreAvis(id) { const a = avis.find(x => x.id === id); a.etat = 'ignore'; toast('Avis classé sans réponse'); dessineAvis(); majPastilles(); }
